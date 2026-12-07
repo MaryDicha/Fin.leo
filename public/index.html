@@ -1,0 +1,454 @@
+﻿<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Фин.Лев</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="topbar">
+  <div><b>Фин.Лев</b> <span style="opacity:.85; font-weight:normal">— Система управления финансами</span></div>
+  <div>
+    <span id="userName"></span>
+    &nbsp;·&nbsp;<a href="#" onclick="showChangePassword()">Сменить пароль</a>
+    &nbsp;·&nbsp;<a href="#" onclick="logout()">Выйти</a>
+  </div>
+</div>
+
+<div class="container">
+  <div class="tabs" id="tabs">
+    <button data-tab="accounts" class="active">Счета и касса</button>
+    <button data-tab="revenue">Выручка</button>
+    <button data-tab="revenue2">Сводные данные</button>
+    <button data-tab="rules">Правила распределения</button>
+    <button data-tab="funds" id="fundsTabBtn" style="display:none">Фонды</button>
+    <button data-tab="mine">Мои заявки</button>
+    <button data-tab="approve">На согласование</button>
+    <button data-tab="all" id="allTabBtn" style="display:none">Все заявки</button>
+    <button data-tab="pay" id="payTabBtn" style="display:none">Заявки на оплату</button>
+    <button data-tab="lines">Статьи</button>
+    <button data-tab="admin" id="adminTabBtn" style="display:none">Админка</button>
+  </div>
+
+  <div class="card" id="reconBanner"></div>
+
+  <!-- ACCOUNTS / CASH -->
+  <div class="card tab-content" id="tab-accounts">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+      <h3 style="margin:0">Счета и касса</h3>
+      <div style="display:flex; align-items:center; gap:8px">
+        <label style="margin:0; font-weight:normal; white-space:nowrap">Дата остатков</label>
+        <input id="acc_balance_date" type="date" style="width:auto; margin:0">
+      </div>
+    </div>
+    <div id="accountsList"></div>
+    <div id="acc_balance_status" class="status-msg"></div>
+
+    <h4>Добавить счёт или кассу</h4>
+    <div class="row">
+      <div><label>Название</label><input id="acc_name" placeholder="Расчётный счёт в Сбербанке"></div>
+      <div><label>Тип</label><select id="acc_type"><option value="bank">Расчётный счёт</option><option value="cash">Касса</option></select></div>
+    </div>
+    <button class="primary" onclick="createAccount()">Добавить</button>
+    <div id="acc_status" class="status-msg"></div>
+  </div>
+
+  <!-- REVENUE -->
+  <div class="card tab-content" id="tab-revenue" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+      <h3 style="margin:0">Выручка по направлениям</h3>
+      <div style="display:flex; align-items:center; gap:8px">
+        <label style="margin:0; font-weight:normal; white-space:nowrap">Дата</label>
+        <input id="rev_balance_date" type="date" style="width:auto; margin:0">
+      </div>
+    </div>
+    <div id="revenueByDirectionList"></div>
+    <div id="rev_inline_status" class="status-msg"></div>
+
+    <div id="rev_edit_panel" style="display:none; border:1px solid #ddd; border-radius:8px; padding:16px; margin-top:16px;">
+      <h4 style="margin-top:0">Изменить запись о выручке</h4>
+      <div class="row">
+        <div>
+          <label>Направление дохода</label>
+          <select id="rev_direction"></select>
+        </div>
+        <div>
+          <label>Дата</label>
+          <input id="rev_date" type="date">
+        </div>
+      </div>
+      <label>Сумма, руб.</label>
+      <input id="rev_amount" type="number" step="0.01">
+      <label>Комментарий</label>
+      <input id="rev_comment">
+      <button class="primary" id="rev_submit_btn" onclick="submitRevenue()">Сохранить изменения</button>
+      <a href="#" id="rev_cancel_edit" style="margin-left:10px" onclick="cancelRevenueEdit(); return false;">Отменить редактирование</a>
+      <div id="rev_status" class="status-msg"></div>
+    </div>
+
+    <h4>Добавить новое направление дохода</h4>
+    <div class="row">
+      <div><input id="rev_new_direction" placeholder="Например: Проценты по депозитам"></div>
+      <div><button class="secondary" style="margin-top:4px" onclick="createDirection()">Добавить направление</button></div>
+    </div>
+    <div id="rev_dir_status" class="status-msg"></div>
+
+    <h4>Выручка за период</h4>
+    <div class="row">
+      <div><label>С</label><input id="rev_period_from" type="date"></div>
+      <div><label>По</label><input id="rev_period_to" type="date"></div>
+      <div>
+        <label>Группировка</label>
+        <select id="rev_period_group">
+          <option value="day">По дням</option>
+          <option value="week">По неделям</option>
+        </select>
+      </div>
+      <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap">
+        <button class="secondary" onclick="setRevenueFinancialWeek(0)">Текущая ФН</button>
+        <button class="secondary" onclick="setRevenueFinancialWeek(-1)">Прошлая ФН</button>
+        <button class="secondary" onclick="refreshRevenuePeriodReport()">Показать</button>
+      </div>
+    </div>
+    <div id="revPeriodReport"></div>
+
+    <h4>Последние записи о выручке</h4>
+    <div id="revenueList"></div>
+  </div>
+
+  <!-- DAY SUMMARY -->
+  <div class="card tab-content" id="tab-revenue2" style="display:none">
+    <h3>Сводные данные</h3>
+    <p class="muted">Доход → Фонды прямых расходов (ФП) → Маржинальный доход → Фонды маржинального дохода (ФМ) → Скорректированный доход → Фонды скорректированного дохода (ФС, должны в сумме давать 100%).</p>
+
+    <h4 style="margin-top:0">За день</h4>
+    <div class="row">
+      <div><label>Дата</label><input id="summary_date" type="date"></div>
+      <div style="display:flex; align-items:flex-end"><button class="secondary" onclick="refreshDaySummary()">Показать</button></div>
+    </div>
+    <div id="daySummary"></div>
+
+    <h4>За период</h4>
+    <div class="row">
+      <div><label>С</label><input id="summary_period_from" type="date"></div>
+      <div><label>По</label><input id="summary_period_to" type="date"></div>
+      <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap">
+        <button class="secondary" onclick="setSummaryFinancialWeek(0)">Текущая ФН</button>
+        <button class="secondary" onclick="setSummaryFinancialWeek(-1)">Прошлая ФН</button>
+        <button class="secondary" onclick="refreshDaySummaryRange()">Показать</button>
+      </div>
+    </div>
+    <div id="daySummaryRange"></div>
+  </div>
+
+  <!-- ALLOCATION RULES -->
+  <div class="card tab-content" id="tab-rules" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <h3 style="margin:0">Правила распределения по фондам</h3>
+      <button class="primary" style="margin:0" onclick="openNewRulePanel()">+ Новое правило</button>
+    </div>
+    <p class="muted">У каждого фонда свой тип (ФП/ФМ/ФС), он определяет базу: ФП — % от Дохода, ФМ — % от Маржинального дохода, ФС — % от Скорректированного дохода. Сумма % по ФС должна быть 100%.</p>
+    <div id="rulesTable"></div>
+
+    <div id="bulkRulePanel" style="display:none; border:1px solid #ddd; border-radius:8px; padding:16px; margin-top:16px;">
+      <h4 style="margin-top:0">Новое правило — % по всем фондам</h4>
+      <label>Действует с</label>
+      <input id="bulk_effective_from" type="date" style="max-width:220px">
+      <p class="muted">Укажите % (0–100) для фондов, у которых он меняется. Остальные оставьте пустыми — их текущее правило не изменится.</p>
+      <div id="bulkFundInputs"></div>
+      <button class="primary" onclick="submitBulkRules()">Сохранить все</button>
+      <button class="secondary" onclick="document.getElementById('bulkRulePanel').style.display='none'">Отмена</button>
+      <div id="bulk_status" class="status-msg"></div>
+    </div>
+
+    <h4>Изменить одно правило</h4>
+    <div class="row">
+      <div><label>Фонд</label><select id="rule_fund_select"></select></div>
+      <div id="rule_direction_wrap"><label>Направление дохода</label><select id="rule_direction_select"><option value="">— Общий доход (все направления) —</option></select></div>
+      <div><label>% (0–100)</label><input id="rule_percent" type="number" step="0.01" min="0" max="100" placeholder="50.50"></div>
+      <div><label>Действует с</label><input id="rule_effective_from" type="date"></div>
+    </div>
+    <button class="primary" onclick="saveAllocationRule()">Сохранить правило</button>
+    <div id="rule_alloc_status" class="status-msg"></div>
+
+    <h4>Добавить новый фонд</h4>
+    <div class="row">
+      <div>
+        <label>Тип фонда</label>
+        <select id="new_fund_type">
+          <option value="revenue">ФП — Фонды прямых расходов (% от выручки конкретного направления)</option>
+          <option value="margin">ФМ — Фонды маржинального дохода (% от Маржи)</option>
+          <option value="adjusted">ФС — Фонды скорректированного дохода (% от Скорр. дохода)</option>
+        </select>
+      </div>
+      <div>
+        <label>Номер (необязательно)</label>
+        <input id="new_fund_number" type="number" min="1" placeholder="авто">
+      </div>
+      <div><label>Название фонда</label><input id="new_fund_name" placeholder="Фонд оплаты агентского вознаграждения"></div>
+    </div>
+    <button class="secondary" onclick="createFund()">Добавить фонд</button>
+    <div id="new_fund_status" class="status-msg"></div>
+  </div>
+
+  <!-- NEW REQUEST -->
+  <div class="card tab-content" id="tab-new" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+      <h3 style="margin:0">Новая заявка на оплату</h3>
+      <button class="secondary" style="margin:0" onclick="switchTab('mine')">← Мои заявки</button>
+    </div>
+    <label>Фонд</label>
+    <select id="nr_fund"><option value="">— выберите фонд —</option></select>
+    <label>Статья расходов</label>
+    <select id="nr_budgetLine"><option value="">— сначала выберите фонд —</option></select>
+    <div id="nr_lineInfo" class="muted"></div>
+    <label>Источник расхода (счёт или касса)</label>
+    <select id="nr_account"></select>
+
+    <div class="row">
+      <div>
+        <label>Сумма, руб.</label>
+        <input id="nr_amount" type="number" step="0.01">
+      </div>
+      <div>
+        <label>Плановая дата оплаты</label>
+        <input id="nr_dueDate" type="date">
+      </div>
+    </div>
+    <label>Контрагент</label>
+    <input id="nr_counterparty">
+    <label>Назначение платежа</label>
+    <textarea id="nr_purpose"></textarea>
+    <label>Комментарий</label>
+    <textarea id="nr_comment"></textarea>
+    <label>Вложение</label>
+    <input id="nr_attachment" type="file">
+    <label style="display:flex; align-items:center; gap:8px; font-weight:normal">
+      <input type="checkbox" id="nr_offBudget" style="width:auto; margin:0" onchange="toggleOffBudgetReason()">
+      <span style="font-weight:bold">Вне бюджета</span>
+    </label>
+    <div id="nr_offBudgetBlock" style="display:none">
+      <label>Причина сверхбюджетного платежа</label>
+      <textarea id="nr_offBudgetReason" placeholder="Укажите, почему заявка проводится сверх лимита по статье"></textarea>
+    </div>
+    <div id="nr_editing_notice" class="muted" style="display:none">Редактируется черновик №<span id="nr_editing_number"></span>. <a href="#" onclick="cancelDraftEdit(); return false">Отменить и начать новую заявку</a></div>
+    <div id="nr_editing_approved_notice" class="muted" style="display:none">Изменяется утверждённая заявка №<span id="nr_editing_approved_number"></span>. <a href="#" onclick="cancelDraftEdit(); return false">Отменить и начать новую заявку</a></div>
+    <button class="secondary" id="nr_saveDraftBtn" onclick="saveDraft()">Сохранить черновик</button>
+    <button class="primary" id="nr_submitBtn" onclick="submitRequest()">Отправить на согласование</button>
+    <button class="primary" id="nr_saveApprovedBtn" style="display:none" onclick="saveApprovedEdit()">Сохранить изменения</button>
+    <div id="nr_status" class="status-msg"></div>
+  </div>
+
+  <!-- MY REQUESTS -->
+  <div class="card tab-content" id="tab-mine" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+      <h3 style="margin:0">Мои заявки</h3>
+      <button class="primary" style="margin:0" onclick="cancelDraftEdit(); switchTab('new')">Новая заявка</button>
+    </div>
+    <div id="mineList"></div>
+  </div>
+
+  <!-- APPROVALS -->
+  <div class="card tab-content" id="tab-approve" style="display:none">
+    <h3>На моё согласование</h3>
+    <div id="approveList"></div>
+  </div>
+
+  <!-- ALL REQUESTS (казначей / финдиректор / админ) -->
+  <div class="card tab-content" id="tab-all" style="display:none">
+    <h3>Все заявки по компании</h3>
+    <div id="allList"></div>
+  </div>
+
+  <!-- PAYMENT QUEUE (казначей / финдиректор / админ) -->
+  <div class="card tab-content" id="tab-pay" style="display:none">
+    <h3>Заявки на оплату</h3>
+    <p class="muted">Утверждённые заявки, ожидающие фактической оплаты, по сроку оплаты.</p>
+    <div id="payList"></div>
+  </div>
+
+  <!-- FUNDS -->
+  <div class="card tab-content" id="tab-funds" style="display:none">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px">
+      <h3 style="margin:0">Фонды — текущие остатки</h3>
+      <span class="muted" id="fundsCurrentWeekLabel"></span>
+    </div>
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+      <label style="display:inline-flex; align-items:center; gap:6px; font-weight:normal; margin:0">
+        <input type="checkbox" id="funds_show_archived" style="width:auto; margin:0" onchange="refreshFunds()"> Показывать архивные
+      </label>
+      <button class="secondary" id="funds_archive_btn" style="margin:0;padding:8px 14px" onclick="fundsBulkArchiveAction()">Переместить в архив</button>
+    </div>
+    <div id="fundsList"></div>
+
+    <h4>Ввести остаток по фонду на дату</h4>
+    <p class="muted">Остаток фиксируется на указанную дату (например, входящий остаток на начало учёта). Можно использовать и для прошлой даты — сумма остатков по фондам должна совпадать с суммой остатков по счетам/кассе.</p>
+    <div class="row">
+      <div><label>Фонд</label><select id="fund_balance_select"></select></div>
+      <div><label>Дата</label><input id="fund_balance_date" type="date"></div>
+      <div><label>Остаток на эту дату, руб.</label><input id="fund_balance_amount" type="number" step="0.01"></div>
+    </div>
+    <label>Комментарий (необязательно)</label>
+    <input id="fund_balance_comment" placeholder="Входящий остаток">
+    <button class="primary" onclick="setFundBalance()">Сохранить остаток</button>
+    <div id="fund_balance_status" class="status-msg"></div>
+
+    <h4>Распределено по фондам за период</h4>
+    <p class="muted">Финансовая неделя (ФН) в компании — со среды по вторник, поэтому для неё есть отдельные кнопки.</p>
+    <div class="row">
+      <div><label>С</label><input id="funds_period_from" type="date"></div>
+      <div><label>По</label><input id="funds_period_to" type="date"></div>
+      <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap">
+        <button class="secondary" onclick="setFinancialWeek(0)">Текущая ФН</button>
+        <button class="secondary" onclick="setFinancialWeek(-1)">Прошлая ФН</button>
+        <button class="secondary" onclick="refreshFundsPeriodReport()">Показать</button>
+      </div>
+    </div>
+    <div id="fundsPeriodReport"></div>
+
+    <div id="fundsMovementBlock" style="display:none">
+      <h4>Движение по фондам за произвольный период</h4>
+      <p class="muted">В таблице выше остатки и движение показаны за текущую ФН — здесь можно посмотреть за любой другой период.</p>
+      <div class="row">
+        <div><label>С</label><input id="movement_period_from" type="date"></div>
+        <div><label>По</label><input id="movement_period_to" type="date"></div>
+        <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap">
+          <button class="secondary" onclick="setMovementFinancialWeek(0)">Текущая ФН</button>
+          <button class="secondary" onclick="setMovementFinancialWeek(-1)">Прошлая ФН</button>
+          <button class="secondary" onclick="refreshFundsPeriodMovement()">Показать</button>
+        </div>
+      </div>
+      <div id="fundsMovementReport"></div>
+    </div>
+
+    <div id="fundsTransferBlock" style="display:none">
+      <h4>Операции с фондами</h4>
+      <label>Тип операции</label>
+      <select id="op_type" onchange="updateFundOpFieldsVisibility()">
+        <option value="transfer">Перемещение между фондами</option>
+        <option value="income">Прочий приход</option>
+        <option value="expense">Прочий расход</option>
+      </select>
+      <div class="row">
+        <div id="op_from_block"><label>Откуда</label><select id="op_from"></select></div>
+        <div id="op_to_block"><label>Куда</label><select id="op_to"></select></div>
+        <div><label>Сумма, руб.</label><input id="op_amount" type="number" step="0.01"></div>
+      </div>
+      <label>Комментарий</label>
+      <input id="op_comment" placeholder="Причина операции">
+      <button class="primary" onclick="createFundOperation()">Провести</button>
+      <div id="op_status" class="status-msg"></div>
+
+      <h4>История операций</h4>
+      <div id="fundOperationsList"></div>
+    </div>
+  </div>
+
+  <!-- BUDGET LINES -->
+  <div class="card tab-content" id="tab-lines" style="display:none">
+    <h3>Статьи расходов</h3>
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap">
+      <label style="display:inline-flex; align-items:center; gap:6px; font-weight:normal; margin:0">
+        <input type="checkbox" id="lines_show_archived" style="width:auto; margin:0" onchange="refreshLines()"> Показывать архивные
+      </label>
+      <button class="secondary" id="lines_archive_btn" style="margin:0;padding:8px 14px" onclick="linesBulkArchiveAction()">Переместить в архив</button>
+    </div>
+    <div id="linesList"></div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="tab-content" id="tab-admin" style="display:none">
+
+    <div class="card">
+      <h3>Импорт справочника статей</h3>
+      <p class="muted">По одной строке на статью, поля через точку с запятой:<br>
+        <code>код статьи;название статьи;код фонда;название фонда;ФИО ответственного</code></p>
+      <textarea id="imp_lines" placeholder="P01.1;Комиссия по агентским договорам;ФП01;Фонд оплаты агентского вознаграждения;Дичковская Мария"></textarea>
+      <button class="primary" onclick="importBudgetLines()">Импортировать статьи</button>
+      <div id="imp_lines_status" class="status-msg"></div>
+    </div>
+
+    <p class="muted">Счета/касса, выручка и правила распределения по фондам теперь настраиваются в соответствующих вкладках выше.</p>
+
+    <div class="card">
+      <h3>План по статье на период</h3>
+      <label>Статья</label>
+      <select id="plan_line_select"></select>
+      <div class="row">
+        <div><label>Период (ГГГГ-ММ)</label><input id="plan_period" placeholder="2026-12"></div>
+        <div><label>Сумма плана, руб.</label><input id="plan_amount" type="number" step="0.01"></div>
+      </div>
+      <button class="primary" onclick="savePlan()">Сохранить план</button>
+      <div id="plan_status" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Визы согласования</h3>
+      <p class="muted">Цепочка одна для всех заявок: 1 — руководитель ЦФО (ответственный по статье), 2 — финансовый директор. Если заявку подаёт сам руководитель ЦФО, его виза ставится автоматически. Казначей в согласовании не участвует, но видит все заявки по компании (вкладка «Все заявки»). Финансовый директор также может переносить дату оплаты в любой заявке.</p>
+      <div class="row">
+        <div><label>Казначей</label><select id="settings_treasurer"><option value="">— не назначен —</option></select></div>
+        <div><label>Финансовый директор</label><select id="settings_cfo"><option value="">— не назначен —</option></select></div>
+      </div>
+      <button class="primary" onclick="saveVisaSettings()">Сохранить</button>
+      <div id="settings_status" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h3>Пользователи</h3>
+      <div class="row">
+        <div><label>Имя</label><input id="user_name"></div>
+        <div><label>Логин</label><input id="user_login"></div>
+      </div>
+      <div class="row">
+        <div><label>Пароль</label><input id="user_password" type="password"></div>
+        <div><label>Роль</label><select id="user_role"><option value="user">Пользователь</option><option value="admin">Администратор</option></select></div>
+      </div>
+      <button class="primary" onclick="createUser()">Создать пользователя</button>
+      <div id="user_status" class="status-msg"></div>
+      <div id="usersList" style="margin-top:14px"></div>
+    </div>
+
+  </div>
+</div>
+
+<div id="pwModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center;">
+  <div class="card" style="width:320px">
+    <h3>Смена пароля</h3>
+    <label>Новый пароль</label>
+    <input id="pw_new" type="password">
+    <button class="primary" onclick="changePassword()">Сохранить</button>
+    <button class="secondary" style="margin-top:8px" onclick="document.getElementById('pwModal').style.display='none'">Отмена</button>
+    <div id="pw_status" class="status-msg"></div>
+  </div>
+</div>
+
+<div id="reqModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center;">
+  <div class="card" style="width:480px; max-height:80vh; overflow:auto">
+    <h3>Заявка №<span id="reqm_number"></span></h3>
+    <div id="reqm_body"></div>
+    <button class="secondary" style="margin-top:8px" onclick="document.getElementById('reqModal').style.display='none'">Закрыть</button>
+  </div>
+</div>
+
+<div id="fundLedgerModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center;">
+  <div class="card" style="width:640px; max-height:80vh; overflow:auto">
+    <h3>Движение по фонду: <span id="flm_fundName"></span></h3>
+    <div id="flm_body"></div>
+    <button class="secondary" style="margin-top:8px" onclick="document.getElementById('fundLedgerModal').style.display='none'">Закрыть</button>
+  </div>
+</div>
+
+<div id="fundAccessModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.4); align-items:center; justify-content:center;">
+  <div class="card" style="width:420px; max-height:80vh; overflow:auto">
+    <h3>Доступ к фонду: <span id="fam_fundName"></span></h3>
+    <p class="muted">Отметьте сотрудников, которым нужен доступ к этому фонду для заведения заявок (без участия в согласовании — согласует только ответственный ЦФО по статье).</p>
+    <div id="fam_body"></div>
+    <button onclick="saveFundAccess()">Сохранить</button>
+    <button class="secondary" onclick="document.getElementById('fundAccessModal').style.display='none'">Закрыть</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Вход — Фин.Лев</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="container" style="max-width:380px; margin-top:80px;">
+  <div class="card">
+    <h2>Фин.Лев</h2>
+    <p class="muted" style="margin-top:-8px">Система управления финансами</p>
+    <label>Логин</label>
+    <input id="login" autofocus>
+    <label>Пароль</label>
+    <input id="password" type="password">
+    <button class="primary" style="width:100%" onclick="doLogin()">Войти</button>
+    <div id="status" class="status-msg"></div>
+    <p class="muted">По умолчанию: admin / admin (смените пароль после входа)</p>
+  </div>
+</div>
+<script>
+async function doLogin() {
+  const login = document.getElementById('login').value;
+  const password = document.getElementById('password').value;
+  const status = document.getElementById('status');
+  status.className = 'status-msg';
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ login, password })
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Ошибка входа');
+    location.href = 'index.html';
+  } catch (e) {
+    status.className = 'status-msg error';
+    status.textContent = e.message;
+  }
+}
+document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>
